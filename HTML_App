@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1 : 137,000 — Rare Token Wheel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 25px rgba(250, 204, 21, 0.25), inset 0 0 15px rgba(250, 204, 21, 0.1); }
+            50% { box-shadow: 0 0 45px rgba(250, 204, 21, 0.55), inset 0 0 25px rgba(250, 204, 21, 0.25); }
+        }
+        .winner-glow {
+            animation: pulse-glow 1.8s infinite ease-in-out;
+        }
+        @keyframes pointer-bounce {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            50% { transform: translateX(-50%) rotate(-14deg); }
+        }
+        .pointer-tick {
+            animation: pointer-bounce 0.09s ease-out;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#090d16] to-black">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                <svg class="w-6 h-6 text-slate-950" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+                    Pirate Token Simulator
+                </h1>
+                <p class="text-xs text-slate-400">Exact 1 in 137,000 odds &bull; 0.0007299% win chance</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+            <!-- Sound Toggle -->
+            <button id="soundToggleBtn" type="button" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 text-xs font-medium text-slate-200 transition active:scale-95">
+                <span id="soundIcon">🔊</span>
+                <span id="soundLabel">Sound: ON</span>
+            </button>
+            <!-- Magnifier / True-Scale Inspector Toggle -->
+            <button id="inspectToggleBtn" type="button" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-xs font-medium text-indigo-300 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/>
+                </svg>
+                <span>Inspect 1:137k Scale</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="w-full max-w-6xl mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        <!-- Left / Center Wheel Area -->
+        <div class="lg:col-span-7 flex flex-col items-center justify-center relative">
+            
+            <!-- Result Banner -->
+            <div id="resultBanner" class="mb-4 min-h-[56px] w-full max-w-md px-5 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between shadow-xl transition-all duration-300">
+                <div class="flex items-center gap-3">
+                    <div id="statusDot" class="w-3 h-3 rounded-full bg-slate-500"></div>
+                    <div>
+                        <div id="resultTitle" class="text-sm sm:text-base font-bold text-slate-200">Click the Wheel or SPIN to Roll</div>
+                        <div id="resultSubtitle" class="text-xs text-slate-400">Target: Golden Token Sliver (0.00263&deg; true arc)</div>
+                    </div>
+                </div>
+                <span id="rollRollBadge" class="hidden font-mono-num text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700"></span>
+            </div>
+
+            <!-- Wheel Container -->
+            <div id="wheelWrapper" class="relative w-full max-w-[440px] aspect-square flex items-center justify-center cursor-pointer group">
+                
+                <!-- Ambient Radial Glow -->
+                <div id="wheelAmbientGlow" class="absolute inset-4 rounded-full bg-amber-500/5 blur-2xl transition-all duration-700 pointer-events-none"></div>
+
+                <!-- Top Fixed Pointer / Indicator -->
+                <div id="wheelPointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none drop-shadow-[0_6px_10px_rgba(0,0,0,0.85)] origin-top">
+                    <svg width="42" height="50" viewBox="0 0 42 50" fill="none">
+                        <path d="M21 48L4 12C2.5 8.5 5 4 9 4H33C37 4 39.5 8.5 38 12L21 48Z" fill="url(#pointerGrad)" stroke="#FEF08A" stroke-width="2"/>
+                        <circle cx="21" cy="13" r="4.5" fill="#0F172A"/>
+                        <defs>
+                            <linearGradient id="pointerGrad" x1="21" y1="4" x2="21" y2="48" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#FACC15"/>
+                                <stop offset="1" stop-color="#B45309"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+
+                <!-- Main Wheel Canvas -->
+                <canvas id="wheelCanvas" class="w-full h-full rounded-full drop-shadow-[0_20px_35px_rgba(0,0,0,0.75)] transition-transform duration-200 group-hover:scale-[1.01]"></canvas>
+
+                <!-- Center Hub SPIN Button -->
+                <button id="spinHubBtn" type="button" aria-label="Spin the wheel" class="absolute z-20 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-slate-800 via-slate-900 to-black border-4 border-amber-400/80 shadow-[0_0_30px_rgba(251,191,36,0.3)] hover:shadow-[0_0_40px_rgba(251,191,36,0.55)] hover:border-amber-300 active:scale-95 transition-all flex flex-col items-center justify-center group/btn">
+                    <span class="text-base sm:text-lg font-black tracking-wider text-amber-400 group-hover/btn:text-amber-300">SPIN</span>
+                    <span class="text-[10px] font-medium text-slate-400 uppercase tracking-widest mt-0.5">1 : 137k</span>
+                </button>
+            </div>
+
+            <!-- Microscopic Zoom / True-Scale Inspector Drawer (Toggleable) -->
+            <div id="inspectorPanel" class="hidden mt-5 w-full max-w-md rounded-2xl bg-slate-900/95 border border-indigo-500/40 p-4 shadow-2xl">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300">Microscope View: True 1 : 137,000 Scale</h3>
+                    </div>
+                    <span id="zoomFactorLabel" class="font-mono-num text-xs text-amber-400 font-bold">2,500x Zoom</span>
+                </div>
+                <p class="text-xs text-slate-400 mb-3 leading-relaxed">
+                    A true <span class="text-slate-200 font-semibold">1/137,000</span> slice spans just <span class="text-amber-400 font-mono-num">0.002628&deg;</span> (0.0458 milliradians). At 1x scale, that is thinner than a single sub-pixel! Below is the pointer tip magnified <span class="text-indigo-300 font-semibold">2,500&times;</span>:
+                </p>
+                <div class="relative w-full h-24 rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                    <canvas id="zoomCanvas" class="w-full h-full"></canvas>
+                </div>
+                <div class="mt-2 flex justify-between text-[11px] text-slate-400 font-mono-num">
+                    <span>No Token (99.99927%)</span>
+                    <span class="text-amber-400">Token (0.00073%)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Live Stats & Simulation Tools -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Live Statistics Card -->
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800/90 p-5 shadow-xl backdrop-blur-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Live Probability & Stats</h2>
+                    <button id="resetStatsBtn" type="button" class="text-xs text-slate-400 hover:text-rose-400 transition px-2 py-1 rounded-lg hover:bg-slate-800">
+                        Reset
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                        <div class="text-xs text-slate-400 mb-1">Total Spins</div>
+                        <div id="statTotalSpins" class="font-mono-num text-2xl font-bold text-white">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-950/70 border border-amber-500/20">
+                        <div class="text-xs text-amber-400/80 mb-1">Tokens Won</div>
+                        <div id="statTokensWon" class="font-mono-num text-2xl font-bold text-amber-400">0</div>
+                    </div>
+                    <div class="col-span-2 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+                        <div class="text-xs text-slate-400">Exact Odds</div>
+                        <div class="font-mono-num text-base sm:text-lg font-bold text-slate-200">1 : 137,000</div>
+                    </div>
+                </div>
+
+                <!-- Mathematical Breakdown -->
+                <div class="p-3 rounded-xl bg-slate-950/50 border border-slate-800/60 text-xs text-slate-400 space-y-1.5">
+                    <div class="flex justify-between">
+                        <span>Winning Outcome:</span>
+                        <span class="font-mono-num text-amber-400">Roll #0 (1 outcome)</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>No Token Outcomes:</span>
+                        <span class="font-mono-num text-slate-300">Rolls #1 – #136,999</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulation Controls -->
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800/90 p-5 shadow-xl backdrop-blur-sm">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 mb-1">Batch Simulation</h2>
+                <p class="text-xs text-slate-400 mb-4">
+                    Don't want to click 137,000 times? Run rapid 10,000-spin batches to test your luck.
+                </p>
+
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button id="sim10kBtn" type="button" class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition active:scale-95 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                        <span>Simulate 10,000 Spins</span>
+                    </button>
+                </div>
+
+                <!-- Recent Activity Log -->
+                <div class="mt-4">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Recent Spin Log</div>
+                    <div id="spinLog" class="max-h-32 overflow-y-auto space-y-1.5 pr-1 text-xs font-mono-num">
+                        <div class="text-slate-500 italic">No spins recorded yet...</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-6xl mx-auto px-4 py-4 text-center text-xs text-slate-500">
+        Exact 1 in 137,000 odds &bull; Visual indicator enhanced for legibility while stopping angle strictly obeys the rolled outcome.
+    </footer>
+
+    <script>
+        /**
+         * 1 : 137,000 RARE TOKEN WHEEL
+         * Self-contained interactive spinning wheel with exact 1 in 137,000 probability,
+         * Web Audio synthesizer, 2,500x microscope scale view, and confetti celebration.
+         */
+
+        // ==========================================
+        // CONFIGURATION & CONSTANTS
+        // ==========================================
+        const ODDS_DENOMINATOR = 137000;
+        const TRUE_SLICE_RAD = (Math.PI * 2) / ODDS_DENOMINATOR;
+        // Visual representation uses a thin razor-sharp golden sliver (~0.55 deg) so the human eye can track it
+        const VISUAL_SLICE_RAD = (0.55 * Math.PI) / 180;
+        const PEG_COUNT = 36;
+        const PEG_STEP_RAD = (Math.PI * 2) / PEG_COUNT;
+
+        // ==========================================
+        // STATE
+        // ==========================================
+        let currentRotation = 0; // Radians; 0 places Token sliver directly under top pointer (-PI/2)
+        let isSpinning = false;
+        let soundEnabled = true;
+        let inspectOpen = false;
+        let audioCtx = null;
+        let lastPegIndex = -1;
+
+        const stats = {
+            totalSpins: 0,
+            tokensWon: 0
+        };
+
+        // ==========================================
+        // DOM REFERENCES
+        // ==========================================
+        const wheelCanvas = document.getElementById('wheelCanvas');
+        const wheelCtx = wheelCanvas.getContext('2d');
+        const zoomCanvas = document.getElementById('zoomCanvas');
+        const zoomCtx = zoomCanvas.getContext('2d');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+
+        const spinHubBtn = document.getElementById('spinHubBtn');
+        const wheelPointer = document.getElementById('wheelPointer');
+        const wheelAmbientGlow = document.getElementById('wheelAmbientGlow');
+        const resultBanner = document.getElementById('resultBanner');
+        const statusDot = document.getElementById('statusDot');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultSubtitle = document.getElementById('resultSubtitle');
+        const rollBadge = document.getElementById('rollRollBadge');
+
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundLabel = document.getElementById('soundLabel');
+        const inspectToggleBtn = document.getElementById('inspectToggleBtn');
+        const inspectorPanel = document.getElementById('inspectorPanel');
+
+        const statTotalSpins = document.getElementById('statTotalSpins');
+        const statTokensWon = document.getElementById('statTokensWon');
+        const spinLog = document.getElementById('spinLog');
+        const resetStatsBtn = document.getElementById('resetStatsBtn');
+        const sim10kBtn = document.getElementById('sim10kBtn');
+
+        // ==========================================
+        // 1. UNBIASED ROLL GENERATOR
+        // ==========================================
+        function rollUnbiasedIndex(max) {
+            const array = new Uint32Array(1);
+            const limit = Math.floor(0x100000000 / max) * max;
+            let value;
+            do {
+                crypto.getRandomValues(array);
+                value = array[0];
+            } while (value >= limit);
+            return value % max;
+        }
+
+        // ==========================================
+        // 2. WEB AUDIO SYNTHESIZER (NO EXTERNAL URLS)
+        // ==========================================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTickSound(speedRatio = 1) {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'triangle';
+                const baseFreq = 620 + Math.min(400, speedRatio * 350);
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(140, now + 0.032);
+
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.035);
+            } catch (e) {
+                // Ignore audio context restrictions if not yet interacted
+            }
+        }
+
+        function playWinFanfare() {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((freq, idx) => {
+                    const now = audioCtx.currentTime + idx * 0.11;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.18, now + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                });
+            } catch (e) {
+                // Ignore audio errors
+            }
+        }
+
+        function playMissSound() {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(155, now + 0.14);
+
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.16);
+            } catch (e) {
+                // Ignore audio errors
+            }
+        }
+
+        // ==========================================
+        // 3. CANVAS SIZING & WHEEL RENDERING
+        // ==========================================
+        function resizeCanvases() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            // Main wheel canvas
+            const rect = wheelCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                wheelCanvas.width = Math.round(rect.width * dpr);
+                wheelCanvas.height = Math.round(rect.height * dpr);
+            }
+
+            // Microscope canvas
+            const zRect = zoomCanvas.getBoundingClientRect();
+            if (zRect.width > 0 && zRect.height > 0) {
+                zoomCanvas.width = Math.round(zRect.width * dpr);
+                zoomCanvas.height = Math.round(zRect.height * dpr);
+            }
+
+            // Confetti canvas
+            confettiCanvas.width = window.innerWidth * dpr;
+            confettiCanvas.height = window.innerHeight * dpr;
+
+            drawWheel(currentRotation);
+            if (inspectOpen) {
+                drawMicroscopeView(currentRotation);
+            }
+        }
+
+        function drawWheel(rotation) {
+            const w = wheelCanvas.width;
+            const h = wheelCanvas.height;
+            if (w === 0 || h === 0) return;
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const outerRadius = Math.min(cx, cy) - 6;
+            const rimWidth = outerRadius * 0.055;
+            const fieldRadius = outerRadius - rimWidth;
+
+            wheelCtx.clearRect(0, 0, w, h);
+
+            // 1. Outer Metallic Bezel
+            const bezelGrad = wheelCtx.createLinearGradient(0, 0, w, h);
+            bezelGrad.addColorStop(0, '#334155');
+            bezelGrad.addColorStop(0.5, '#1e293b');
+            bezelGrad.addColorStop(1, '#0f172a');
+            wheelCtx.beginPath();
+            wheelCtx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+            wheelCtx.fillStyle = bezelGrad;
+            wheelCtx.fill();
+
+            wheelCtx.lineWidth = 2;
+            wheelCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+            wheelCtx.stroke();
+
+            // 2. Main "No Token" Field (99.99927% of the wheel)
+            const fieldGrad = wheelCtx.createRadialGradient(cx, cy, fieldRadius * 0.15, cx, cy, fieldRadius);
+            fieldGrad.addColorStop(0, '#1e293b');
+            fieldGrad.addColorStop(0.7, '#0f172a');
+            fieldGrad.addColorStop(1, '#080c14');
+
+            wheelCtx.beginPath();
+            wheelCtx.arc(cx, cy, fieldRadius, 0, Math.PI * 2);
+            wheelCtx.fillStyle = fieldGrad;
+            wheelCtx.fill();
+
+            // Subtle concentric calibration rings inside "No Token" field
+            [0.42, 0.64, 0.84].forEach((ratio) => {
+                wheelCtx.beginPath();
+                wheelCtx.arc(cx, cy, fieldRadius * ratio, 0, Math.PI * 2);
+                wheelCtx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+                wheelCtx.lineWidth = 1;
+                wheelCtx.stroke();
+            });
+
+            // 3. Rotating Group (No Token Typography, Golden Token Sliver, and Rim Pegs)
+            wheelCtx.save();
+            wheelCtx.translate(cx, cy);
+            wheelCtx.rotate(rotation);
+
+            // Top pointer sits at -Math.PI / 2 in canvas space
+            const tokenCenterAngle = -Math.PI / 2;
+            const halfSlice = VISUAL_SLICE_RAD / 2;
+
+            // Golden "Token" Sliver
+            const tokenGrad = wheelCtx.createLinearGradient(0, 0, 0, -fieldRadius);
+            tokenGrad.addColorStop(0, '#b45309');
+            tokenGrad.addColorStop(0.5, '#facc15');
+            tokenGrad.addColorStop(1, '#fef08a');
+
+            wheelCtx.beginPath();
+            wheelCtx.moveTo(0, 0);
+            wheelCtx.arc(0, 0, fieldRadius, tokenCenterAngle - halfSlice, tokenCenterAngle + halfSlice);
+            wheelCtx.closePath();
+            wheelCtx.fillStyle = tokenGrad;
+            wheelCtx.fill();
+
+            // Crisp highlight glow along the Token sliver
+            wheelCtx.beginPath();
+            wheelCtx.moveTo(0, -fieldRadius * 0.25);
+            wheelCtx.lineTo(0, -fieldRadius);
+            wheelCtx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+            wheelCtx.lineWidth = Math.max(1.5, w * 0.0035);
+            wheelCtx.stroke();
+
+            // "Token" micro-label near the outer tip of the golden sliver
+            wheelCtx.save();
+            wheelCtx.rotate(tokenCenterAngle);
+            wheelCtx.fillStyle = '#fef08a';
+            wheelCtx.font = `800 ${Math.max(9, Math.round(w * 0.023))}px Inter, sans-serif`;
+            wheelCtx.textAlign = 'right';
+            wheelCtx.textBaseline = 'middle';
+            wheelCtx.fillText('TOKEN', fieldRadius - rimWidth * 0.9, -Math.max(8, w * 0.022));
+            wheelCtx.restore();
+
+            // "NO TOKEN" Radial Labels across the rest of the field
+            const labelAngles = [0, Math.PI * 0.35, Math.PI * 0.65, Math.PI, Math.PI * 1.35, Math.PI * 1.65];
+            labelAngles.forEach((ang) => {
+                // Skip angle right next to Token sliver so labels stay clean
+                const worldAng = tokenCenterAngle + ang;
+                wheelCtx.save();
+                wheelCtx.rotate(worldAng);
+                wheelCtx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+                wheelCtx.font = `700 ${Math.max(11, Math.round(w * 0.032))}px Inter, sans-serif`;
+                wheelCtx.textAlign = 'center';
+                wheelCtx.textBaseline = 'middle';
+                wheelCtx.fillText('NO TOKEN', fieldRadius * 0.62, 0);
+                wheelCtx.restore();
+            });
+
+            // 36 Rim Pegs around the bezel
+            const pegRadius = Math.max(2.2, w * 0.0065);
+            const pegOrbit = outerRadius - rimWidth * 0.5;
+            for (let i = 0; i < PEG_COUNT; i++) {
+                const a = -Math.PI / 2 + i * PEG_STEP_RAD;
+                const px = Math.cos(a) * pegOrbit;
+                const py = Math.sin(a) * pegOrbit;
+
+                wheelCtx.beginPath();
+                wheelCtx.arc(px, py, pegRadius, 0, Math.PI * 2);
+                wheelCtx.fillStyle = i === 0 ? '#facc15' : '#94a3b8';
+                wheelCtx.fill();
+            }
+
+            wheelCtx.restore();
+        }
+
+        // ==========================================
+        // 4. 2,500x MICROSCOPE SCALE INSPECTOR
+        // ==========================================
+        function drawMicroscopeView(rotation) {
+            const w = zoomCanvas.width;
+            const h = zoomCanvas.height;
+            if (w === 0 || h === 0) return;
+
+            zoomCtx.clearRect(0, 0, w, h);
+
+            // Background ("No Token" zone)
+            zoomCtx.fillStyle = '#090d16';
+            zoomCtx.fillRect(0, 0, w, h);
+
+            // Normalize rotation into [-PI, PI]
+            let normRot = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            if (normRot > Math.PI) normRot -= Math.PI * 2;
+
+            // At 2,500x magnification, 1 radian maps to a large horizontal span
+            const zoomFactor = 2500;
+            const pixelsPerRad = (w / (Math.PI * 2)) * zoomFactor;
+            const sliverWidthPx = Math.max(2, TRUE_SLICE_RAD * pixelsPerRad);
+            const sliverCenterX = w / 2 + normRot * pixelsPerRad;
+
+            // Subtle grid ticks representing 1/137,000 intervals
+            zoomCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            zoomCtx.lineWidth = 1;
+            const stepPx = Math.max(12, sliverWidthPx * 4);
+            const startOffset = ((sliverCenterX % stepPx) + stepPx) % stepPx;
+            for (let x = startOffset; x < w; x += stepPx) {
+                zoomCtx.beginPath();
+                zoomCtx.moveTo(x, 0);
+                zoomCtx.lineTo(x, h);
+                zoomCtx.stroke();
+            }
+
+            // Draw true-scale golden sliver if within viewport
+            if (sliverCenterX + sliverWidthPx >= 0 && sliverCenterX - sliverWidthPx <= w) {
+                const grad = zoomCtx.createLinearGradient(sliverCenterX - sliverWidthPx, 0, sliverCenterX + sliverWidthPx, 0);
+                grad.addColorStop(0, '#b45309');
+                grad.addColorStop(0.5, '#facc15');
+                grad.addColorStop(1, '#b45309');
+
+                zoomCtx.fillStyle = grad;
+                zoomCtx.fillRect(sliverCenterX - sliverWidthPx / 2, 0, sliverWidthPx, h);
+
+                zoomCtx.fillStyle = '#fef08a';
+                zoomCtx.font = 'bold 11px JetBrains Mono, monospace';
+                zoomCtx.textAlign = 'center';
+                zoomCtx.fillText('TOKEN (#0)', sliverCenterX, h - 10);
+            }
+
+            // Center fixed pointer hairline
+            zoomCtx.strokeStyle = '#f43f5e';
+            zoomCtx.lineWidth = 2;
+            zoomCtx.beginPath();
+            zoomCtx.moveTo(w / 2, 0);
+            zoomCtx.lineTo(w / 2, h);
+            zoomCtx.stroke();
+
+            // Pointer triangle indicator at top center
+            zoomCtx.fillStyle = '#f43f5e';
+            zoomCtx.beginPath();
+            zoomCtx.moveTo(w / 2, 12);
+            zoomCtx.lineTo(w / 2 - 6, 0);
+            zoomCtx.lineTo(w / 2 + 6, 0);
+            zoomCtx.closePath();
+            zoomCtx.fill();
+        }
+
+        // ==========================================
+        // 5. SPIN ANIMATION & OUTCOME SYNCHRONIZATION
+        // ==========================================
+        function triggerPointerTick() {
+            wheelPointer.classList.remove('pointer-tick');
+            void wheelPointer.offsetWidth; // Force reflow
+            wheelPointer.classList.add('pointer-tick');
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            initAudio();
+
+            // Reset banner glow
+            resultBanner.classList.remove('winner-glow', 'border-amber-400/70');
+            resultBanner.classList.add('border-slate-800');
+            wheelAmbientGlow.classList.remove('bg-amber-400/25');
+            wheelAmbientGlow.classList.add('bg-amber-500/5');
+
+            // Roll exact 1 in 137,000 outcome
+            const rolledNumber = rollUnbiasedIndex(ODDS_DENOMINATOR);
+            const isWin = rolledNumber === 0;
+
+            // Update UI status during spin
+            statusDot.className = 'w-3 h-3 rounded-full bg-indigo-400 animate-ping';
+            resultTitle.textContent = 'Spinning Wheel...';
+            resultTitle.className = 'text-sm sm:text-base font-bold text-indigo-300';
+            resultSubtitle.textContent = 'Rolling exact 1 in 137,000 outcome...';
+            rollBadge.classList.add('hidden');
+
+            // Determine target angle so visual stopping position matches the rolled outcome
+            // Rotation = 0 (mod 2*PI) places the golden Token sliver directly under the top pointer
+            let targetModAngle;
+            if (isWin) {
+                // Land squarely on the golden Token sliver (tiny natural jitter inside sliver)
+                targetModAngle = (Math.random() - 0.5) * (VISUAL_SLICE_RAD * 0.4);
+            } else {
+                // Map roll #1..#136,999 proportionally around the "No Token" field, safely outside the visual golden sliver
+                const safeMargin = VISUAL_SLICE_RAD * 1.8;
+                const availableArc = Math.PI * 2 - safeMargin * 2;
+                const fraction = (rolledNumber - 1) / (ODDS_DENOMINATOR - 2);
+                targetModAngle = safeMargin + fraction * availableArc;
+            }
+
+            const fullSpins = 7 + Math.floor(Math.random() * 4); // 7 to 10 full rotations
+            const currentMod = ((currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            let deltaToTarget = targetModAngle - currentMod;
+            if (deltaToTarget < 0) deltaToTarget += Math.PI * 2;
+
+            const startRotation = currentRotation;
+            const totalDelta = fullSpins * Math.PI * 2 + deltaToTarget;
+            const duration = 4200; // 4.2 seconds smooth deceleration
+            const startTime = performance.now();
+            lastPegIndex = Math.floor(startRotation / PEG_STEP_RAD);
+
+            function animateSpin(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+
+                // Quintic ease-out for realistic heavy wheel friction deceleration
+                const eased = 1 - Math.pow(1 - progress, 5);
+                currentRotation = startRotation + totalDelta * eased;
+
+                // Peg collision check for audio & pointer bounce
+                const currentPegIndex = Math.floor(currentRotation / PEG_STEP_RAD);
+                if (currentPegIndex !== lastPegIndex) {
+                    lastPegIndex = currentPegIndex;
+                    const speedRatio = Math.max(0.1, 1 - progress);
+                    playTickSound(speedRatio);
+                    triggerPointerTick();
+                }
+
+                drawWheel(currentRotation);
+                if (inspectOpen) {
+                    drawMicroscopeView(currentRotation);
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    currentRotation = startRotation + totalDelta;
+                    drawWheel(currentRotation);
+                    if (inspectOpen) drawMicroscopeView(currentRotation);
+                    finalizeSpin(rolledNumber, isWin);
+                }
+            }
+
+            requestAnimationFrame(animateSpin);
+        }
+
+        function finalizeSpin(rolledNumber, isWin) {
+            isSpinning = false;
+
+            stats.totalSpins += 1;
+            if (isWin) stats.tokensWon += 1;
+            updateStatsUI();
+            appendLogEntry(isWin ? 'TOKEN' : 'No Token', stats.totalSpins, rolledNumber);
+
+            rollBadge.textContent = `Roll #${rolledNumber.toLocaleString()}`;
+            rollBadge.classList.remove('hidden');
+
+            if (isWin) {
+                statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse';
+                resultTitle.textContent = 'JACKPOT! YOU WON A TOKEN!';
+                resultTitle.className = 'text-sm sm:text-base font-extrabold text-amber-400';
+                resultSubtitle.textContent = '1 in 137,000 probability hit!';
+                resultBanner.classList.remove('border-slate-800');
+                resultBanner.classList.add('winner-glow', 'border-amber-400/70');
+                wheelAmbientGlow.classList.remove('bg-amber-500/5');
+                wheelAmbientGlow.classList.add('bg-amber-400/25');
+
+                playWinFanfare();
+                launchConfetti();
+            } else {
+                statusDot.className = 'w-3 h-3 rounded-full bg-slate-400';
+                resultTitle.textContent = 'No Token';
+                resultTitle.className = 'text-sm sm:text-base font-bold text-slate-200';
+                resultSubtitle.textContent = `Landed on No Token (needed Roll #0 out of 137,000)`;
+                playMissSound();
+            }
+        }
+
+        // ==========================================
+        // 6. STATS, LOGGING & BATCH SIMULATION
+        // ==========================================
+        function updateStatsUI() {
+            statTotalSpins.textContent = stats.totalSpins.toLocaleString();
+            statTokensWon.textContent = stats.tokensWon.toLocaleString();
+        }
+
+        function appendLogEntry(outcome, spinNumber, rollIndex) {
+            if (stats.totalSpins === 1 && spinLog.firstElementChild && spinLog.firstElementChild.classList.contains('italic')) {
+                spinLog.innerHTML = '';
+            }
+
+            const row = document.createElement('div');
+            const isWin = outcome === 'TOKEN';
+            row.className = isWin
+                ? 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold'
+                : 'flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-950/60 text-slate-400';
+
+            row.innerHTML = `
+                <span>#${spinNumber.toLocaleString()} &bull; ${outcome}</span>
+                <span class="text-[11px] opacity-80">Roll #${rollIndex.toLocaleString()}</span>
+            `;
+
+            spinLog.prepend(row);
+            while (spinLog.children.length > 40) {
+                spinLog.removeChild(spinLog.lastChild);
+            }
+        }
+
+        function simulateBatch(count) {
+            if (isSpinning) return;
+            initAudio();
+
+            let batchWins = 0;
+            let lastRoll = 1;
+
+            for (let i = 0; i < count; i++) {
+                const r = rollUnbiasedIndex(ODDS_DENOMINATOR);
+                lastRoll = r;
+                if (r === 0) {
+                    batchWins++;
+                }
+            }
+
+            stats.totalSpins += count;
+            stats.tokensWon += batchWins;
+            updateStatsUI();
+
+            // Update wheel position to reflect final roll in the batch
+            if (batchWins > 0) {
+                currentRotation = 0;
+                drawWheel(currentRotation);
+                if (inspectOpen) drawMicroscopeView(currentRotation);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse';
+                resultTitle.textContent = `BATCH HIT: ${batchWins} TOKEN${batchWins > 1 ? 'S' : ''} WON!`;
+                resultTitle.className = 'text-sm sm:text-base font-extrabold text-amber-400';
+                resultSubtitle.textContent = `Found in ${count.toLocaleString()} simulated spins!`;
+                resultBanner.classList.remove('border-slate-800');
+                resultBanner.classList.add('winner-glow', 'border-amber-400/70');
+                rollBadge.textContent = 'Roll #0';
+                rollBadge.classList.remove('hidden');
+
+                appendLogEntry(`BATCH (${batchWins} TOKEN)`, stats.totalSpins, 0);
+                playWinFanfare();
+                launchConfetti();
+            } else {
+                const safeMargin = VISUAL_SLICE_RAD * 1.8;
+                const availableArc = Math.PI * 2 - safeMargin * 2;
+                currentRotation = safeMargin + ((lastRoll - 1) / (ODDS_DENOMINATOR - 2)) * availableArc;
+                drawWheel(currentRotation);
+                if (inspectOpen) drawMicroscopeView(currentRotation);
+
+                resultBanner.classList.remove('winner-glow', 'border-amber-400/70');
+                resultBanner.classList.add('border-slate-800');
+                statusDot.className = 'w-3 h-3 rounded-full bg-slate-400';
+                resultTitle.textContent = `0 Tokens in ${count.toLocaleString()} Spins`;
+                resultTitle.className = 'text-sm sm:text-base font-bold text-slate-200';
+                resultSubtitle.textContent = 'All 10,000 rolls landed on No Token';
+                rollBadge.textContent = `Last: #${lastRoll.toLocaleString()}`;
+                rollBadge.classList.remove('hidden');
+
+                appendLogEntry(`BATCH (0 Tokens)`, stats.totalSpins, lastRoll);
+                playMissSound();
+            }
+        }
+
+        // ==========================================
+        // 7. CONFETTI PARTICLE SYSTEM
+        // ==========================================
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function launchConfetti() {
+            const colors = ['#facc15', '#fef08a', '#f59e0b', '#38bdf8', '#a855f7', '#34d399'];
+            const w = confettiCanvas.width;
+            const h = confettiCanvas.height;
+
+            confettiParticles = [];
+            for (let i = 0; i < 160; i++) {
+                confettiParticles.push({
+                    x: w * 0.5 + (Math.random() - 0.5) * w * 0.4,
+                    y: h * 0.45,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: -Math.random() * 16 - 5,
+                    size: Math.random() * 9 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    gravity: 0.35 + Math.random() * 0.15
+                });
+            }
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+            function updateConfetti() {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                let alive = 0;
+
+                confettiParticles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.vx *= 0.99;
+                    p.rot += p.vRot;
+
+                    if (p.y < confettiCanvas.height + 30) {
+                        alive++;
+                        confettiCtx.save();
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate(p.rot);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        confettiCtx.restore();
+                    }
+                });
+
+                if (alive > 0) {
+                    confettiAnimId = requestAnimationFrame(updateConfetti);
+                } else {
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                }
+            }
+
+            confettiAnimId = requestAnimationFrame(updateConfetti);
+        }
+
+        // ==========================================
+        // 8. EVENT LISTENERS & INITIALIZATION
+        // ==========================================
+        wheelCanvas.addEventListener('click', () => spinWheel());
+        spinHubBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            spinWheel();
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+            soundLabel.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+            if (soundEnabled) initAudio();
+        });
+
+        inspectToggleBtn.addEventListener('click', () => {
+            inspectOpen = !inspectOpen;
+            inspectorPanel.classList.toggle('hidden', !inspectOpen);
+            if (inspectOpen) {
+                resizeCanvases();
+                drawMicroscopeView(currentRotation);
+            }
+        });
+
+        resetStatsBtn.addEventListener('click', () => {
+            if (isSpinning) return;
+            stats.totalSpins = 0;
+            stats.tokensWon = 0;
+            updateStatsUI();
+            spinLog.innerHTML = '<div class="text-slate-500 italic">No spins recorded yet...</div>';
+            resultBanner.classList.remove('winner-glow', 'border-amber-400/70');
+            resultBanner.classList.add('border-slate-800');
+            statusDot.className = 'w-3 h-3 rounded-full bg-slate-500';
+            resultTitle.textContent = 'Click the Wheel or SPIN to Roll';
+            resultTitle.className = 'text-sm sm:text-base font-bold text-slate-200';
+            resultSubtitle.textContent = 'Target: Golden Token Sliver (0.00263° true arc)';
+            rollBadge.classList.add('hidden');
+        });
+
+        sim10kBtn.addEventListener('click', () => simulateBatch(10000));
+
+        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('load', () => {
+            // Start initially on No Token so user has to spin to win
+            currentRotation = Math.PI * 0.72;
+            resizeCanvases();
+        });
+    </script>
+</body>
+</html>
