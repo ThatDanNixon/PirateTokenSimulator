@@ -51,7 +51,7 @@
             </div>
             <div>
                 <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                    Pirate Token Simulator
+                    1 : 137,000 Token Wheel
                 </h1>
                 <p class="text-xs text-slate-400">Exact 1 in 137,000 odds &bull; 0.0007299% win chance</p>
             </div>
@@ -760,17 +760,22 @@
             if (isSpinning) return;
             initAudio();
 
-            let batchWins = 0;
+            const startSpinCount = stats.totalSpins;
+            const winningSpins = [];
             let lastRoll = 1;
 
-            for (let i = 0; i < count; i++) {
+            for (let i = 1; i <= count; i++) {
                 const r = rollUnbiasedIndex(ODDS_DENOMINATOR);
                 lastRoll = r;
                 if (r === 0) {
-                    batchWins++;
+                    winningSpins.push({
+                        batchIndex: i,
+                        overallSpin: startSpinCount + i
+                    });
                 }
             }
 
+            const batchWins = winningSpins.length;
             stats.totalSpins += count;
             stats.tokensWon += batchWins;
             updateStatsUI();
@@ -781,16 +786,23 @@
                 drawWheel(currentRotation);
                 if (inspectOpen) drawMicroscopeView(currentRotation);
 
+                const overallList = winningSpins.map(w => `#${w.overallSpin.toLocaleString()}`).join(', ');
+                const batchList = winningSpins.map(w => `#${w.batchIndex.toLocaleString()}`).join(', ');
+
                 statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse';
-                resultTitle.textContent = `BATCH HIT: ${batchWins} TOKEN${batchWins > 1 ? 'S' : ''} WON!`;
+                resultTitle.textContent = batchWins === 1
+                    ? `TOKEN WON ON SPIN ${overallList}!`
+                    : `${batchWins} TOKENS WON ON SPINS ${overallList}!`;
                 resultTitle.className = 'text-sm sm:text-base font-extrabold text-amber-400';
-                resultSubtitle.textContent = `Found in ${count.toLocaleString()} simulated spins!`;
+                resultSubtitle.textContent = `Hit on batch spin ${batchList} of ${count.toLocaleString()}`;
                 resultBanner.classList.remove('border-slate-800');
                 resultBanner.classList.add('winner-glow', 'border-amber-400/70');
-                rollBadge.textContent = 'Roll #0';
+                rollBadge.textContent = `Spin ${overallList}`;
                 rollBadge.classList.remove('hidden');
 
-                appendLogEntry(`BATCH (${batchWins} TOKEN)`, stats.totalSpins, 0);
+                winningSpins.forEach(w => {
+                    appendLogEntry(`TOKEN (Batch #${w.batchIndex.toLocaleString()})`, w.overallSpin, 0);
+                });
                 playWinFanfare();
                 launchConfetti();
             } else {
